@@ -39,4 +39,4 @@ A console-based Java application to manage students, courses, and records.
 
 ## Notes
 
-- To enable assertions, use the `-ea` flag when running the application: `java -ea -cp out edu.ccrm.cli.Main`
+- To enable assertions, use the `-ea` flag when running the application: `java -ea -cp out edu.ccrm.cli.Main` at source code directory.
