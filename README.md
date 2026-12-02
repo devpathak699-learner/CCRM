@@ -7,6 +7,8 @@ A Java application to manage students, instructors, courses, enrollments, grades
 - **Desktop app (Swing + AWT + NIO.2)**: a modern GUI with a dashboard, searchable tables, live GPA, transcripts you can export, copy or print, backups with restore, and file watching.
 - **Console app**: the original menu-driven CLI.
 
+![CCRM desktop app: dashboard](docs/screenshots/dashboard.png)
+
 ## How to Run
 
 **Requirements:** JDK 8 or newer (tested with JDK 8 target on JDK 17). Check with `java -version` and `javac -version`.
@@ -34,6 +36,12 @@ These commands work the same in Command Prompt, PowerShell, Git Bash, macOS and 
 The UI uses a calm palette: **powder blue** for navigation and table headers, **soft lavender white** for the canvas, and **warm sunset peach** for primary actions, highlights, charts and GPA figures. All icons, charts, the logo and the rounded components are drawn with Java2D, so there are no image files.
 
 **Typography:** the UI uses the [Inter](https://rsms.me/inter/) typeface, bundled in `assets/fonts/` (SIL Open Font License, see `assets/fonts/LICENSE.txt`) so it looks the same on every machine without installing anything. It's loaded at startup by `InterFont.java` with `Font.createFont` and registered with AWT's `GraphicsEnvironment`. If the folder is missing (for example when you start the app from a different directory), the app falls back to the system font and prints a note to the console.
+
+| Students | Enrollments & Grades | Transcripts |
+|---|---|---|
+| ![Students screen](docs/screenshots/students.png) | ![Enrollments and grades screen](docs/screenshots/enrollments.png) | ![Transcript screen](docs/screenshots/transcript.png) |
+
+<sub>Screenshots use fictional demo data.</sub>
 
 | Screen | What you can do |
 |---|---|

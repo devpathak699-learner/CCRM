@@ -73,7 +73,7 @@ public class TranscriptsView extends View {
 
         Tables.width(table, 0, 80);
         Tables.width(table, 2, 104);
-        Tables.width(table, 3, 80);
+        Tables.width(table, 3, 100);
         Tables.width(table, 4, 104);
         table.getColumnModel().getColumn(1).setPreferredWidth(300);
         Tables.pill(table, 2, Badges::semester);

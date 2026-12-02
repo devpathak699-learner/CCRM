@@ -74,7 +74,7 @@ public class EnrollmentsView extends View {
         super(ctx, nav);
 
         Tables.width(table, 0, 84);
-        Tables.width(table, 2, 80);
+        Tables.width(table, 2, 100);
         Tables.width(table, 3, 108);
         Tables.width(table, 4, 108);
         table.getColumnModel().getColumn(1).setPreferredWidth(300);
