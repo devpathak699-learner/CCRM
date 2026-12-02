@@ -16,14 +16,18 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
-    public void addCourse(Course course) {
+    public boolean addCourse(Course course) {
+        if (getCourseByCode(course.getCode()) != null) {
+            return false;
+        }
         courses.add(course);
+        return true;
     }
 
     @Override
     public Course getCourseByCode(String code) {
         Optional<Course> course = courses.stream()
-                                        .filter(c -> c.getCode().equals(code))
+                                        .filter(c -> c.getCode().equalsIgnoreCase(code))
                                         .findFirst();
         return course.orElse(null);
     }
@@ -36,7 +40,7 @@ public class CourseServiceImpl implements CourseService {
     @Override
     public void updateCourse(Course updatedCourse) {
         for (int i = 0; i < courses.size(); i++) {
-            if (courses.get(i).getCode().equals(updatedCourse.getCode())) {
+            if (courses.get(i).getCode().equalsIgnoreCase(updatedCourse.getCode())) {
                 courses.set(i, updatedCourse);
                 return;
             }
@@ -44,11 +48,13 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
-    public void assignInstructor(String courseCode, Instructor instructor) {
+    public boolean assignInstructor(String courseCode, Instructor instructor) {
         Course course = getCourseByCode(courseCode);
-        if (course != null) {
-            course.setInstructor(instructor);
+        if (course == null) {
+            return false;
         }
+        course.setInstructor(instructor);
+        return true;
     }
 
     @Override

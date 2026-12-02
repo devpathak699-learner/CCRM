@@ -13,8 +13,12 @@ public class InstructorServiceImpl implements InstructorService {
     }
 
     @Override
-    public void addInstructor(Instructor instructor) {
+    public boolean addInstructor(Instructor instructor) {
+        if (getInstructorById(instructor.getId()) != null) {
+            return false;
+        }
         instructors.add(instructor);
+        return true;
     }
 
     @Override

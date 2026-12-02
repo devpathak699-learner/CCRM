@@ -2,14 +2,101 @@
 
 ## Project Overview
 
-A console-based Java application to manage students, courses, and records.
+A Java application to manage students, instructors, courses, enrollments, grades and transcripts, with CSV import/export and timestamped backups. It ships with two front ends that share the same service layer:
+
+- **Desktop app (Swing + AWT + NIO.2)**: a modern GUI with a dashboard, searchable tables, live GPA, transcripts you can export, copy or print, backups with restore, and file watching.
+- **Console app**: the original menu-driven CLI.
 
 ## How to Run
 
-- JDK version: 8
-- Commands:
-  - `javac -d out src/edu/ccrm/cli/Main.java`
-  - `java -cp out edu.ccrm.cli.Main`
+**Requirements:** JDK 8 or newer (tested with JDK 8 target on JDK 17). Check with `java -version` and `javac -version`.
+
+Open a terminal **in the project root folder** (the folder containing `src/`, `data/` and this README) and run:
+
+```bash
+# Desktop app (recommended)
+javac -encoding UTF-8 -d out -sourcepath src src/edu/ccrm/gui/GuiMain.java
+java -cp out edu.ccrm.gui.GuiMain
+
+# Console app
+javac -encoding UTF-8 -d out -sourcepath src src/edu/ccrm/cli/Main.java
+java -cp out edu.ccrm.cli.Main
+```
+
+No external libraries or build tool are needed; everything uses the JDK.
+
+These commands work the same in Command Prompt, PowerShell, Git Bash, macOS and Linux.
+
+> **Important:** always run the program from the project root. The app reads sample data from `data/`, writes backups to `backups/` and loads its fonts from `assets/fonts/`, all relative to the folder you start it from.
+
+### Desktop app at a glance
+
+The UI uses a calm palette: **powder blue** for navigation and table headers, **soft lavender white** for the canvas, and **warm sunset peach** for primary actions, highlights, charts and GPA figures. All icons, charts, the logo and the rounded components are drawn with Java2D, so there are no image files.
+
+**Typography:** the UI uses the [Inter](https://rsms.me/inter/) typeface, bundled in `assets/fonts/` (SIL Open Font License, see `assets/fonts/LICENSE.txt`) so it looks the same on every machine without installing anything. It's loaded at startup by `InterFont.java` with `Font.createFont` and registered with AWT's `GraphicsEnvironment`. If the folder is missing (for example when you start the app from a different directory), the app falls back to the system font and prints a note to the console.
+
+| Screen | What you can do |
+|---|---|
+| **Dashboard** | Headline counts, courses-by-department and grade-distribution charts, top performers, quick actions |
+| **Students** | Search by name/email/reg. no/ID, filter by status, add, edit, deactivate/reactivate, jump to enrollments or transcript |
+| **Instructors** | Add/edit faculty and see the courses each one teaches |
+| **Courses** | Filter by department and semester, add/edit courses, assign instructors |
+| **Enrollments & Grades** | Pick a student, enroll them in courses, record grades (double-click a row), see GPA update live |
+| **Transcripts** | A formatted transcript with GPA and standing; **Export .txt**, **Copy** to the clipboard, or **Print** |
+| **Data & Backups** | Save, reload, import/export any CSV, create timestamped backups, restore a backup, activity log |
+
+Handy details: the data folder loads automatically on start; `Ctrl+S` saves, `Ctrl+1`-`Ctrl+7` switch screens and `Ctrl+N` adds a record on the Students, Instructors and Courses screens. Right-click a table row for its actions. The app warns about unsaved changes when you close it, and if a CSV in `data/` is edited by another program while the app is open, a banner offers to reload it.
+
+### Quick start (console app)
+
+1. Start the app and choose **5. File Operations → 1. Load All Sample Data**. This imports `data/instructors.csv`, `data/students.csv` and `data/courses.csv` (instructors are loaded first so courses can be linked to them).
+2. Go back and try **2. Manage Courses → 2. List All Courses**, then **4. Manage Enrollment & Grades** to enroll a student, record a grade and view a transcript.
+3. Use **5. File Operations → 8. Create Backup** to copy `data/` into `backups/backup_<timestamp>/`.
+
+When prompted for a file path during import/export, press **Enter** to use the default file in `data/`.
+
+### Data file formats (CSV, no header row)
+
+| File | Columns |
+|---|---|
+| `data/students.csv` | `id,fullName,email,regNo,status` (status = `ACTIVE` / `INACTIVE`) |
+| `data/instructors.csv` | `id,fullName,email` |
+| `data/courses.csv` | `code,title,credits,instructorId,semester,department` (`instructorId` may be empty; semester = `FALL` / `SPRING` / `SUMMER`) |
+| `data/enrollments.csv` | `studentId,courseCode,grade` (grade may be empty; `S`/`A`/`B`/`C`/`D`/`F`). Written by the desktop app so grades are kept between runs |
+
+Invalid or duplicate lines are skipped with a message instead of stopping the import. Values must not contain commas.
+
+### Behaviour notes
+
+- Invalid input (letters where a number is expected, unknown semester or grade) is rejected and you are asked again; the program does not crash.
+- Duplicate student IDs, instructor IDs and course codes are rejected, and a student cannot be enrolled in the same course twice. INACTIVE students cannot be enrolled.
+- A new enrollment has no grade (`N/A`) until one is recorded; GPA is calculated from graded courses only.
+- If you enter an instructor ID that does not exist while adding a course or assigning an instructor, you are offered the chance to add that instructor on the spot.
+- All data is kept in memory. In the console app, use Export (or Backup) to save it before exiting; in the desktop app press **Save** (`Ctrl+S`).
+- The desktop app saves each file to a temporary file and then moves it into place (`Files.move` with `ATOMIC_MOVE`), so a crash mid-save never leaves a half-written CSV.
+
+## Architecture
+
+```
+src/edu/ccrm
+├── domain/    Student, Instructor, Course, Enrollment, enums       (model)
+├── service/   *Service interfaces + *ServiceImpl                   (business rules)
+├── io/        CSV import/export and backups using NIO.2            (persistence)
+├── config/    AppConfig singleton (data & backup folder paths)
+├── cli/       Console front end
+└── gui/       Desktop front end
+    ├── GuiMain, MainFrame       entry point, window, sidebar navigation, shortcuts
+    ├── AppContext               owns services, change events, atomic saves, activity log
+    ├── DataFolderWatcher        NIO.2 WatchService on the data folder (debounced)
+    ├── theme/Theme, InterFont   colour palette, bundled Inter font, Swing UI defaults
+    ├── components/              RoundedPanel, ModernButton, ModernTextField, custom
+    │                            ScrollBar/ComboBox UIs, Tables, BarChart, StatCard,
+    │                            Toast, StyledDialog/FormDialog, vector Icons
+    └── views/                   one class per screen (RecordsView is the shared
+                                 search + table base for Students/Instructors/Courses)
+```
+
+Both front ends call the same service interfaces, so business rules (duplicate checks, INACTIVE students can't enroll, GPA over graded courses only) live in one place.
 
 ## Evolution of Java
 
@@ -76,7 +163,7 @@ A console-based Java application to manage students, courses, and records.
     *   Select **Import...** -> **General** -> **File System**.
     *   Browse to the `src` directory of the CCRM project and select the `edu` folder.
 4.  **Run the Application:**
-    *   Right-click on `Main.java` in the Package Explorer.
+    *   Right-click on `GuiMain.java` (desktop app) or `Main.java` (console app) in the Package Explorer.
     *   Select **Run As** -> **Java Application**.
 
 ## Syllabus Topic Mapping
@@ -86,16 +173,21 @@ A console-based Java application to manage students, courses, and records.
 | Object-Oriented Programming | `Person.java`, `Student.java`, `Course.java`, `Instructor.java` |
 | Encapsulation | Private fields and public getters/setters in domain classes |
 | Inheritance | `Student` and `Instructor` classes extend `Person` |
-| Polymorphism | N/A in this project |
+| Polymorphism | `View` subclasses (each screen overrides `refresh()`, `title()`, `icon()`); service interfaces with swappable implementations |
 | Abstraction | `Person` class is an abstract representation of a person |
 | Interfaces | `StudentService.java`, `CourseService.java`, etc. and their `...Impl` classes |
 | Collections Framework | `List`, `ArrayList` used in `Student.java`, `CliMenu.java`, etc. |
-| Exception Handling | `try-catch` block in `BackupServiceImpl.java` |
+| Exception Handling | `try-catch` in `BackupServiceImpl.java`, `ImportExportServiceImpl.java`, and input validation helpers in `CliMenu.java` |
 | File I/O | `ImportExportServiceImpl.java`, `BackupServiceImpl.java` |
 | Enums | `Semester.java`, `Grade.java`, `StudentStatus.java` |
 | Switch Statement | `CliMenu.java` for menu navigation |
 | Singleton Pattern | `AppConfig.java` |
+| Java Swing | `gui/views/*`, `MainFrame.java`: `JTable` + `TableRowSorter`/`RowFilter`, `CardLayout`, `JLayeredPane` toasts, custom `ComponentUI` delegates (`ModernScrollBarUI`, `ModernComboBoxUI`), `SwingWorker` |
+| AWT / Java2D | Custom painting with `Graphics2D`, `GradientPaint`, `AlphaComposite` (`RoundedPanel`, `BarChart`, `Icons`, `Toast`); native `FileDialog`; clipboard (`Toolkit`, `StringSelection`); printing; `Desktop.open` |
+| NIO.2 | `Files`/`Path` readers and writers, atomic save with `Files.move(..., ATOMIC_MOVE)` (`AppContext`), `Files.walk` + `BasicFileAttributes` (`BackupServiceImpl`), `WatchService` (`DataFolderWatcher`) |
+| Concurrency | `SwingWorker` for backups, the watcher on a daemon thread, results handed back to the Swing event thread |
+| Design patterns | Observer (`AppContext` change listeners), Template Method (`RecordsView`), Strategy-style column definitions (`ListTableModel.Column`) |
 
 ## Notes
 
-- To enable assertions, use the `-ea` flag when running the application: `java -ea -cp out edu.ccrm.cli.Main` at source code directory.
+- To enable assertions, use the `-ea` flag when running the application from the project root: `java -ea -cp out edu.ccrm.cli.Main`.

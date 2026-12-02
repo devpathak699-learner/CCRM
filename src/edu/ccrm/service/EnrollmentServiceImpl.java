@@ -15,26 +15,38 @@ public class EnrollmentServiceImpl implements EnrollmentService {
         this.enrollments = new ArrayList<>();
     }
 
-    @Override
-    public void enrollStudent(Student student, Course course) {
-        // Check for business rules, e.g., max credits per semester
-        // For now, just add the enrollment with a default grade (e.g., F)
-        enrollments.add(new Enrollment(student, course, Grade.F));
-    }
-
-    @Override
-    public void unenrollStudent(Student student, Course course) {
-        enrollments.removeIf(e -> e.getStudent().equals(student) && e.getCourse().equals(course));
-    }
-
-    @Override
-    public void recordGrade(Student student, Course course, Grade grade) {
+    private Enrollment findEnrollment(Student student, Course course) {
         for (Enrollment enrollment : enrollments) {
             if (enrollment.getStudent().equals(student) && enrollment.getCourse().equals(course)) {
-                enrollment.setGrade(grade);
-                return;
+                return enrollment;
             }
         }
+        return null;
+    }
+
+    @Override
+    public boolean enrollStudent(Student student, Course course) {
+        if (findEnrollment(student, course) != null) {
+            return false;
+        }
+        // A new enrollment has no grade (null) until one is recorded.
+        enrollments.add(new Enrollment(student, course, null));
+        return true;
+    }
+
+    @Override
+    public boolean unenrollStudent(Student student, Course course) {
+        return enrollments.removeIf(e -> e.getStudent().equals(student) && e.getCourse().equals(course));
+    }
+
+    @Override
+    public boolean recordGrade(Student student, Course course, Grade grade) {
+        Enrollment enrollment = findEnrollment(student, course);
+        if (enrollment == null) {
+            return false;
+        }
+        enrollment.setGrade(grade);
+        return true;
     }
 
     @Override
@@ -42,9 +54,10 @@ public class EnrollmentServiceImpl implements EnrollmentService {
         double totalGradePoints = 0;
         int totalCredits = 0;
 
-        List<Enrollment> studentEnrollments = getEnrollmentsByStudent(student);
-
-        for (Enrollment enrollment : studentEnrollments) {
+        for (Enrollment enrollment : getEnrollmentsByStudent(student)) {
+            if (enrollment.getGrade() == null) {
+                continue; // not graded yet
+            }
             totalGradePoints += enrollment.getGrade().getGradePoint() * enrollment.getCourse().getCredits();
             totalCredits += enrollment.getCourse().getCredits();
         }
@@ -57,5 +70,10 @@ public class EnrollmentServiceImpl implements EnrollmentService {
         return enrollments.stream()
                 .filter(e -> e.getStudent().equals(student))
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<Enrollment> getAllEnrollments() {
+        return new ArrayList<>(enrollments);
     }
 }

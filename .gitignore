@@ -23,6 +23,8 @@
 hs_err_pid*
 replay_pid*
 
-# other files
+# compiled output
+out/
+
+# generated backups (sample data in data/ IS tracked)
 backups/
-data/
